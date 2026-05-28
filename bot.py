@@ -164,15 +164,14 @@ def extract_domain(from_str):
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
-        "👋 *Hi Peyton! I'm your Mail Assistant.*\n\n"
+        "👋 Hi Peyton! I'm your Mail Assistant.\n\n"
         "I'll scan your iCloud inbox and help you decide what to keep or delete. "
         "Over time I learn your preferences and handle more automatically.\n\n"
         "Commands:\n"
         "• /scan — Scan your inbox\n"
         "• /stats — See what I've learned\n"
-        "• /auto — Check progress to auto\\-mode\n"
-        "• /help — Show this message",
-        parse_mode="MarkdownV2"
+        "• /auto — Check progress to auto-mode\n"
+        "• /help — Show this message"
     )
 
 async def stats_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
