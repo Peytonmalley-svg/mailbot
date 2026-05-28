@@ -170,9 +170,9 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "Commands:\n"
         "• /scan — Scan your inbox\n"
         "• /stats — See what I've learned\n"
-        "• /auto — Check progress to auto-mode\n"
+        "• /auto — Check progress to auto\\-mode\n"
         "• /help — Show this message",
-        parse_mode="Markdown"
+        parse_mode="MarkdownV2"
     )
 
 async def stats_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -180,15 +180,14 @@ async def stats_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     s = prefs["stats"]
     remaining = max(0, prefs["auto_threshold"] - prefs["decisions"])
     await update.message.reply_text(
-        f"📊 *Your Mail Stats*\n\n"
+        f"📊 Your Mail Stats\n\n"
         f"✅ Kept: {s['kept']}\n"
         f"🗑️ Deleted: {s['deleted']}\n"
-        f"❓ Uncertain (asked you): {s['uncertain']}\n"
+        f"❓ Uncertain: {s['uncertain']}\n"
         f"🧠 Total decisions: {prefs['decisions']}\n\n"
         f"📚 Senders I keep: {len(prefs['keep_senders'])}\n"
         f"🚫 Senders I delete: {len(prefs['delete_senders'])}\n\n"
-        f"🤖 Auto-mode unlocks in: *{remaining} more decisions*",
-        parse_mode="Markdown"
+        f"🤖 Auto-mode unlocks in: {remaining} more decisions"
     )
 
 async def auto_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -199,8 +198,7 @@ async def auto_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     bar = "█" * (pct // 10) + "░" * (10 - pct // 10)
     status = "✅ AUTO-MODE ACTIVE!" if d >= t else f"{t - d} decisions to go"
     await update.message.reply_text(
-        f"🤖 *Auto-mode Progress*\n\n`[{bar}] {pct}%`\n\n{d}/{t} decisions\n{status}",
-        parse_mode="Markdown"
+        f"🤖 Auto-mode Progress\n\n[{bar}] {pct}%\n\n{d}/{t} decisions\n{status}"
     )
 
 async def scan_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -217,7 +215,7 @@ async def scan_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
             "❌ Couldn't connect to iCloud.\n\n"
             "Make sure:\n"
             "• App-specific password is correct\n"
-            "• iCloud Mail IMAP is enabled in Settings → iCloud → Mail"
+            "• iCloud Mail IMAP is enabled in Settings"
         )
         return
 
@@ -239,9 +237,8 @@ async def scan_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if auto_kept + auto_deleted > 0:
         await update.message.reply_text(
-            f"🤖 *Auto-handled {auto_kept + auto_deleted} emails*\n"
-            f"✅ Kept: {auto_kept} | 🗑️ Deleted: {auto_deleted}",
-            parse_mode="Markdown"
+            f"🤖 Auto-handled {auto_kept + auto_deleted} emails\n"
+            f"✅ Kept: {auto_kept} | 🗑️ Deleted: {auto_deleted}"
         )
 
     if not to_review:
@@ -252,9 +249,8 @@ async def scan_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     save_prefs(prefs)
 
     await update.message.reply_text(
-        f"📬 Found *{len(all_emails)}* emails. *{len(to_review)}* need your review.\n"
-        f"_Let's go one by one — I learn from every choice you make!_",
-        parse_mode="Markdown"
+        f"📬 Found {len(all_emails)} emails. {len(to_review)} need your review.\n"
+        f"Let's go one by one — I learn from every choice you make!"
     )
     await show_next(update, context, prefs)
 
@@ -262,18 +258,16 @@ async def show_next(update, context, prefs=None):
     if prefs is None:
         prefs = load_prefs()
 
-    reply_fn = (
-        update.message.reply_text
-        if hasattr(update, 'message') and update.message
-        else update.callback_query.message.reply_text
-    )
+    if hasattr(update, 'message') and update.message:
+        reply_fn = update.message.reply_text
+    else:
+        reply_fn = update.callback_query.message.reply_text
 
     if not prefs["pending"]:
         await reply_fn(
-            "🎉 *All done! Inbox reviewed.*\n"
+            f"🎉 All done! Inbox reviewed.\n"
             f"Decisions made: {prefs['decisions']}\n"
-            "Run /scan for new emails.",
-            parse_mode="Markdown"
+            "Run /scan for new emails."
         )
         return
 
@@ -283,18 +277,18 @@ async def show_next(update, context, prefs=None):
     reason = em.get("reason", "")
 
     if cat == "keep":
-        hint = f"💡 I think: *KEEP* ({conf}% sure)\n_{reason}_"
+        hint = f"💡 I think: KEEP ({conf}% sure)\n{reason}"
     elif cat in ("delete", "spam"):
-        hint = f"💡 I think: *DELETE* ({conf}% sure)\n_{reason}_"
+        hint = f"💡 I think: DELETE ({conf}% sure)\n{reason}"
     else:
-        hint = f"💡 *Not sure — your call!*\n_{reason}_"
+        hint = f"💡 Not sure — your call!\n{reason}"
 
     text = (
-        f"📧 *{len(prefs['pending'])} email(s) remaining*\n"
+        f"📧 {len(prefs['pending'])} email(s) remaining\n"
         f"{'─'*28}\n"
-        f"*From:* {em['from']}\n"
-        f"*Subject:* {em['subject']}\n"
-        f"*Folder:* {em['folder']}  |  {em['date']}\n\n"
+        f"From: {em['from']}\n"
+        f"Subject: {em['subject']}\n"
+        f"Folder: {em['folder']}  |  {em['date']}\n\n"
         f"{em['body_preview'][:150]}{'...' if len(em['body_preview']) > 150 else ''}\n\n"
         f"{hint}"
     )
@@ -312,7 +306,7 @@ async def show_next(update, context, prefs=None):
         ]
     ])
 
-    await reply_fn(text, parse_mode="Markdown", reply_markup=keyboard)
+    await reply_fn(text, reply_markup=keyboard)
 
 async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
@@ -335,23 +329,26 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await show_next(update, context, prefs)
         return
 
-    action, uid, folder = data.split("|")
+    parts = data.split("|")
+    action = parts[0]
+    uid = parts[1]
+    folder = parts[2]
     domain = extract_domain(em["from"])
 
     if action == "keep":
         if domain not in prefs["keep_senders"]:
             prefs["keep_senders"].append(domain)
         prefs["stats"]["kept"] += 1
-        feedback = f"✅ *Kept!* I'll remember to keep emails from *{domain}*."
+        feedback = f"✅ Kept! I'll remember to keep emails from {domain}."
     else:
         ok = delete_email(uid, folder)
         if domain not in prefs["delete_senders"]:
             prefs["delete_senders"].append(domain)
         prefs["stats"]["deleted"] += 1
         label = "🚫 Spam" if action == "spam" else "🗑️ Deleted"
-        feedback = f"{label}! I'll auto-delete future emails from *{domain}*."
+        feedback = f"{label}! I'll auto-delete future emails from {domain}."
         if not ok:
-            feedback += "\n⚠️ _Server delete failed — check connection._"
+            feedback += "\n⚠️ Server delete failed — check connection."
 
     if em.get("category") == "uncertain":
         prefs["stats"]["uncertain"] += 1
@@ -359,17 +356,16 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     prefs["decisions"] += 1
     prefs["pending"].pop(0)
 
-    # Milestones
     milestones = {
-        10: "\n\n🌱 *10 decisions — I'm learning your style!*",
-        50: "\n\n🧠 *50 decisions — getting pretty accurate!*",
-        prefs["auto_threshold"]: "\n\n🤖 *Auto-mode UNLOCKED! I'll handle obvious emails automatically now.*"
+        10: "\n\n🌱 10 decisions — I'm learning your style!",
+        50: "\n\n🧠 50 decisions — getting pretty accurate!",
+        100: "\n\n🤖 Auto-mode UNLOCKED! I'll handle obvious emails automatically now."
     }
     feedback += milestones.get(prefs["decisions"], "")
 
     save_prefs(prefs)
     await query.edit_message_reply_markup(reply_markup=None)
-    await query.message.reply_text(feedback, parse_mode="Markdown")
+    await query.message.reply_text(feedback)
     await show_next(update, context, prefs)
 
 def main():
